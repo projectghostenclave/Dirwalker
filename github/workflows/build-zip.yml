@@ -1,0 +1,39 @@
+name: Build APK do ZIP
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "Dirwalker.zip"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Descompacta o projeto
+        run: unzip -q Dirwalker.zip
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Instala Android SDK 36
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Gera o APK
+        working-directory: dirwalker
+        run: gradle assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dirwalker-debug
+          path: dirwalker/app/build/outputs/apk/debug/*.apk
